@@ -4,7 +4,7 @@ Custom Alpine `apk` build of [ZeroTier One](https://www.zerotier.com/) — a
 virtual-network / VPN daemon. Built from the aports-style recipe in [`alpine/`](alpine/)
 on `alpine:edge` (C++/Rust: `make` + `cargo`, links OpenSSL 3).
 
-Current version: **1.16.0-r0**.
+Current version: **1.16.2-r0**.
 
 ## Install
 
@@ -14,7 +14,7 @@ wget -O /etc/apk/keys/igk1972-f66c23ba.rsa.pub \
      https://igk1972.github.io/builds/igk1972-f66c23ba.rsa.pub
 apk add --repository https://igk1972.github.io/builds/community zerotier-one
 ```
-Or pull the apk as an OCI artifact: `oras pull ghcr.io/igk1972/zerotier-one-apk:1.16.0-r0`.
+Or pull the apk as an OCI artifact: `oras pull ghcr.io/igk1972/zerotier-one-apk:1.16.2-r0`.
 
 ## Packages
 

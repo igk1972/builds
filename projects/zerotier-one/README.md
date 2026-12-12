@@ -25,3 +25,21 @@ Or pull the apk as an OCI artifact: `oras pull ghcr.io/igk1972/zerotier-one-apk:
 
 Because it dynamically links OpenSSL 3 / libstdc++, it's best consumed on `alpine:edge`
 and is **not** shipped as a standalone binary — install the apk.
+
+## Container image
+
+`ghcr.io/igk1972/zerotier-one:<pkgver>-r<pkgrel>` (also `:<pkgver>`): `alpine:edge` plus the
+apk above, assembled by [`image/build.sh`](image/build.sh) with buildah; the workflow builds it
+from the apk of the same run. The entrypoint runs `zerotier-one` in the foreground as the main
+process; extra arguments go to `zerotier-one`, and `ZEROTIER_JOIN_NETWORKS` (space-separated
+network IDs) creates the join files before start.
+
+```sh
+podman run -d --name zerotier --restart always \
+  --network host --cap-add NET_ADMIN --device /dev/net/tun \
+  -v /var/lib/zerotier-one:/var/lib/zerotier-one \
+  ghcr.io/igk1972/zerotier-one:1.16.2-r0
+podman exec zerotier zerotier-cli info
+```
+
+Local build without pushing: `PUSH=false ./image/build.sh` (installs the published apk).

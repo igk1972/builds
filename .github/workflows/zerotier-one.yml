@@ -6,6 +6,7 @@ on:
       alpine_image:  { type: string,  default: "alpine:edge" }   # zerotier-one tracks edge/community
       publish_pages: { type: boolean, default: true }
       publish_ghcr:  { type: boolean, default: true }
+      publish_image: { type: boolean, default: true }   # ghcr.io/igk1972/zerotier-one container image
 
 permissions:
   contents: write
@@ -22,3 +23,42 @@ jobs:
       publish_ghcr: ${{ inputs.publish_ghcr }}
       # release_binary omitted (defaults to false): zerotier links openssl/libstdc++,
       # a bare binary is not portable — install the apk instead.
+
+  image:
+    needs: apk
+    runs-on: ubuntu-24.04
+    env:
+      IMAGE: ghcr.io/igk1972/zerotier-one
+      BASE_IMAGE: docker.io/library/${{ inputs.alpine_image }}
+      STORAGE_DRIVER: overlay
+      BUILDAH_ISOLATION: chroot
+      BUILDAH_FORMAT: docker
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v4
+        with:
+          name: apks-zerotier-one
+          path: apks
+      - name: Install buildah
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y buildah fuse-overlayfs uidmap
+          buildah version
+      - name: Configure rootless storage
+        run: |
+          mkdir -p ~/.config/containers
+          cat > ~/.config/containers/storage.conf <<'EOF'
+          [storage]
+          driver = "overlay"
+          graphroot = "${HOME}/.local/share/containers/storage"
+          [storage.options.overlay]
+          mount_program = "/usr/bin/fuse-overlayfs"
+          EOF
+      - name: Log in to ghcr.io
+        if: ${{ inputs.publish_image }}
+        run: buildah login -u "${{ github.actor }}" -p "${{ secrets.GITHUB_TOKEN }}" ghcr.io
+      - name: Build & push
+        env:
+          APK_DIR: ${{ github.workspace }}/apks
+          PUSH: ${{ inputs.publish_image }}
+        run: ./projects/zerotier-one/image/build.sh
